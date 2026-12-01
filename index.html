@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d6149">
+<meta name="description" content="買わなかったものを記録して、つもり貯金を貯めていくアプリ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="つもり貯金">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>つもり貯金</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* VOICE   everyday and encouraging: a small personal habit of not buying things
+   IDEA    a Japanese bank passbook: deep green cover with a foil title plate, then ruled ledger pages
+   PICTURE the cover band with the balance printed large, counting up each time something is skipped, and this month's foil title plate with its progress
+   COLOUR  passbook green #0d6149 field, white paper, ink #13201a, foil gold #dcc078, deposit green #0d7a54, withdrawal red #cf3b2e
+   TYPE    Barlow for every figure, Zen Kaku Gothic New for words
+   LAYOUT  one passbook-width column at every size: cover band edge to edge, deposit slip overlapping its foot, ledger below */
+:root{color-scheme:light;--jp:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;--bg:#fff;--card:#fff;--field:#f1f5f2;--ink:#13201a;--muted:#5a6a62;--rule:#e1e8e3;--off:#cfd9d3;--hover:rgba(13,97,73,.05);--cover:#0d6149;--cover2:#08473a;--gold:#dcc078;--save:#0d7a54;--spend:#cf3b2e;--plus:#0d7a54;--minus:#cf3b2e;--hl:rgba(13,122,84,.14);--warn:#fbecea;--act:#8fe3bd;--gold-ink:#8a6814;--gold-fill:#e3c56f;--gold-on:#3a2c05;--shadow:0 1px 2px rgba(8,40,28,.08),0 16px 32px -22px rgba(8,40,28,.6)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1210;--card:#151d1a;--field:#1d2824;--ink:#e7eeea;--muted:#97a79f;--rule:#26322d;--off:#3a4a43;--hover:rgba(255,255,255,.04);--cover:#0e4537;--cover2:#082e25;--gold:#d8bc6e;--save:#17845a;--spend:#c63a2e;--plus:#58d4a0;--minus:#ff8678;--hl:rgba(88,212,160,.15);--warn:#2b1b19;--act:#0d7a54;--gold-ink:#d8bc6e;--gold-fill:#d8bc6e;--gold-on:#1f1703;--shadow:0 0 0 1px #26322d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1210;--card:#151d1a;--field:#1d2824;--ink:#e7eeea;--muted:#97a79f;--rule:#26322d;--off:#3a4a43;--hover:rgba(255,255,255,.04);--cover:#0e4537;--cover2:#082e25;--gold:#d8bc6e;--save:#17845a;--spend:#c63a2e;--plus:#58d4a0;--minus:#ff8678;--hl:rgba(88,212,160,.15);--warn:#2b1b19;--act:#0d7a54;--gold-ink:#d8bc6e;--gold-fill:#d8bc6e;--gold-on:#1f1703;--shadow:0 0 0 1px #26322d}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--jp);overflow-x:clip;word-break:auto-phrase;text-wrap:pretty;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.ph{display:inline-block}
+body.lock{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.n{font-family:Barlow,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.cover{background:linear-gradient(160deg,var(--cover),var(--cover2));color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 0 78px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.plate{margin:0 0 0 4px;padding:7px 9px 6px 11px;border:1px solid rgba(220,192,120,.7);border-radius:3px;outline:1px solid rgba(220,192,120,.3);outline-offset:3px;font-size:15px;font-weight:700;line-height:1;letter-spacing:.1em;color:var(--gold)}
+.icon{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;border:0;border-radius:50%;background:transparent;color:rgba(255,255,255,.88)}
+.icon:hover{background:rgba(255,255,255,.1)}
+.icon:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.lbl{margin:24px 0 6px;font-size:14px;font-weight:500;color:rgba(255,255,255,.78)}
+.tw{position:relative}
+.total{position:relative;display:inline-block;margin:0;font-size:clamp(58px,19vw,104px);font-weight:600;line-height:.95;letter-spacing:-.025em;white-space:nowrap}
+.sg{margin-right:.03em;font-weight:500;color:var(--gold)}
+.yen{margin-left:.14em;font-family:var(--jp);font-size:.3em;font-weight:700;letter-spacing:0;color:rgba(255,255,255,.88)}
+.neg .sg,.neg #num{color:#ffbcae}
+.pop{position:absolute;right:0;bottom:100%;font-size:22px;font-weight:700;line-height:1;letter-spacing:0;color:var(--gold);opacity:0;pointer-events:none}
+.pop.m{color:#ffbcae}
+.pop.run{animation:pop 1.1s ease-out}
+@keyframes pop{0%{opacity:0;transform:translateY(10px)}20%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-18px)}}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:18px;font-size:14px;color:rgba(255,255,255,.8)}
+.stats p{margin:0}
+.stats span{display:block}
+.stats b{font-size:21px;font-weight:600;line-height:1.3;color:#fff}
+.stats b.m{color:#ffbcae}
+.stats b.inl{display:inline;margin:0 2px;font-size:17px}
+.stats i,.am i,.mt i{margin-left:2px;font-family:var(--jp);font-size:.62em;font-style:normal;font-weight:700}
+.sync{margin:14px 0 0;font-size:13px;color:rgba(255,255,255,.8)}
+.month{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;width:100%;margin-top:20px;padding:14px 0 0;border:0;border-top:1px solid rgba(255,255,255,.2);border-radius:0;background:transparent;color:#fff;text-align:left}
+.ml,.mamt{grid-column:1}
+.ml{font-size:14px;font-weight:500;color:rgba(255,255,255,.78)}
+.mamt{font-size:26px;font-weight:600;line-height:1.2}
+.mamt i{margin-left:2px;font-family:var(--jp);font-size:.55em;font-style:normal;font-weight:700}
+.mamt.neg{color:#ffbcae}
+.month .badge{grid-column:2;grid-row:1/3}
+.bar{grid-column:1/-1;height:6px;margin-top:12px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar span{display:block;width:0;height:100%;border-radius:3px;background:var(--gold);transition:width .6s ease}
+.mfoot{grid-column:1/-1;margin-top:8px;font-size:13px;color:rgba(255,255,255,.82)}
+.badge{display:inline-flex;align-items:center;height:30px;padding:0 10px;border:1px solid currentColor;border-radius:4px;font-size:14px;font-weight:700;line-height:1;letter-spacing:.04em;white-space:nowrap;color:var(--gold)}
+.badge.top{border-color:var(--gold);background:var(--gold);color:#0b3d30}
+.badge.none{border-style:dashed;color:rgba(255,255,255,.62)}
+.badge.oops{color:#ffbcae}
+.paper .badge{color:var(--gold-ink)}
+.paper .badge.top{border-color:var(--gold-fill);background:var(--gold-fill);color:var(--gold-on)}
+.paper .badge.oops{color:var(--minus)}
+.badge.stamp{animation:stamp .55s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes stamp{0%{opacity:0;transform:scale(1.7) rotate(-10deg)}55%{opacity:1;transform:scale(.94) rotate(1deg)}100%{transform:none}}
+
+.mini{position:fixed;z-index:20;top:0;left:0;right:0;padding-top:env(safe-area-inset-top);background:var(--cover2);color:#fff;transform:translateY(-100%);transition:transform .25s}
+.mini.on{transform:none}
+.mini .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:50px}
+.mp{font-size:14px;font-weight:700;letter-spacing:.1em;color:var(--gold)}
+.mt{font-size:21px;font-weight:600;white-space:nowrap}
+
+.main{position:relative;margin-top:-52px;padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+.slip{--acc:var(--save);display:grid;gap:14px;padding:16px;border-radius:20px;background:var(--card);box-shadow:var(--shadow)}
+.slip.spend,.edit.spend{--acc:var(--spend)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:13px;background:var(--field)}
+.seg button{height:42px;border:0;border-radius:10px;background:transparent;font-size:15px;font-weight:700;color:var(--muted);transition:background-color .15s,color .15s}
+.seg button[aria-checked=true]{background:var(--save);color:#fff}
+.seg button[aria-checked=true][data-k=spend]{background:var(--spend)}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.f{display:grid;align-content:start;gap:6px}
+.f label{padding-left:2px;font-size:13px;font-weight:700;color:var(--muted)}
+.in{display:block;width:100%;height:54px;padding:0 14px;border:1.5px solid transparent;border-radius:12px;background:var(--field);font-size:17px;outline:none;-webkit-appearance:none;appearance:none;transition:border-color .15s,background-color .15s}
+.in::placeholder{color:var(--muted);opacity:.6}
+.in:focus{border-color:var(--acc);background:var(--card)}
+.in.bad{border-color:var(--minus);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+.amt{position:relative}
+.amt .in{padding-right:36px;text-align:right;font-size:21px;font-weight:600}
+.amt i{position:absolute;top:0;right:13px;display:flex;align-items:center;height:54px;font-size:15px;font-style:normal;font-weight:700;color:var(--muted);pointer-events:none}
+.err{margin:-6px 0 0 2px;font-size:14px;font-weight:500;color:var(--minus)}
+.chips{display:flex;gap:8px;margin:0 -16px;padding:0 16px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 28px),transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:var(--card);font-size:14px;white-space:nowrap}
+.chip:hover{background:var(--field)}
+.chip:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.chip span:first-child{max-width:11em;overflow:hidden;text-overflow:ellipsis}
+.chip .n{font-weight:600;color:var(--muted)}
+.go{display:flex;align-items:center;justify-content:center;gap:1px;width:100%;height:56px;border:0;border-radius:14px;background:var(--acc);font-size:17px;font-weight:700;color:#fff;transition:transform .12s,filter .15s}
+.go:hover{filter:brightness(1.07)}
+.go:active{transform:scale(.985);filter:brightness(.94)}
+.go:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.go .n{font-size:20px}
+
+.book{margin-top:30px}
+.bh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:2px;border-bottom:2px solid var(--save)}
+.bh>span{font-size:14px;color:var(--muted)}
+.tabs{display:flex;gap:6px;margin-left:-8px}
+.tabs button{position:relative;height:48px;padding:0 8px;border:0;background:none;font-size:19px;font-weight:700;color:var(--muted)}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.tabs button[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-2px;height:4px;border-radius:2px 2px 0 0;background:var(--save)}
+.tabs button:focus-visible{outline:2px solid var(--save);outline-offset:-4px;border-radius:10px}
+.mid{display:flex;align-items:center;gap:8px}
+.cnt{font-size:13px;color:var(--muted);white-space:nowrap}
+.mrow .badge{height:28px;padding:0 9px;font-size:13px}
+.rows{margin:0;padding:0;list-style:none;background:linear-gradient(var(--rule),var(--rule)) 62px 0/1px 100% no-repeat}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 4px;border:0;border-bottom:1px solid var(--rule);background:transparent;text-align:left}
+button.row:hover{background:var(--hover)}
+.row:focus-visible{outline:2px solid var(--save);outline-offset:-2px}
+.d{font-size:14px;font-weight:500;line-height:1.25;color:var(--muted)}
+.d small{display:block;font-size:13px}
+.nm{overflow:hidden;font-size:16px;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+.am{font-size:18px;font-weight:600;text-align:right;white-space:nowrap}
+.am.p{color:var(--plus)}
+.am.m{color:var(--minus)}
+li.new .row{animation:hl 2s ease-out both}
+@keyframes hl{from{background:var(--hl)}to{background:transparent}}
+.loading,.note{margin:0;padding:22px 2px 6px;font-size:15px;color:var(--muted)}
+.note p{margin:0}
+.note .nt{font-size:17px;font-weight:700;color:var(--ink)}
+.note .nd{margin-top:4px}
+.note .ex{margin-top:18px;font-size:13px;font-weight:700}
+.ghost{opacity:.5;pointer-events:none}
+.more{display:block;width:100%;height:48px;margin-top:12px;border:0;border-radius:12px;background:var(--field);font-weight:700;color:var(--muted)}
+
+.toast{position:fixed;z-index:30;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;width:max-content;max-width:calc(100% - 32px);min-height:52px;padding:6px 6px 6px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:500;box-shadow:0 12px 30px -14px rgba(0,0,0,.5);opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{padding-right:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast button{flex:none;height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-weight:700;color:var(--act)}
+
+.sheet{position:fixed;inset:auto 0 0 0;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;margin:0 auto;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+.sheet::backdrop{background:rgba(5,15,11,.5)}
+.sheet[open]{animation:up .3s cubic-bezier(.2,.85,.25,1)}
+.sheet.closing{animation:down .2s ease-in forwards}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes down{to{transform:translateY(100%)}}
+.si{padding:8px 20px calc(24px + env(safe-area-inset-bottom))}
+.grab{width:40px;height:5px;margin:0 auto 6px;border-radius:3px;background:var(--off)}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sh h2{margin:0;font-size:20px;font-weight:700}
+.x{height:44px;margin-right:-10px;padding:0 10px;border:0;border-radius:10px;background:transparent;font-size:15px;font-weight:700;color:var(--muted)}
+.x:focus-visible{outline:2px solid var(--save)}
+.opt{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.opt h3{margin:0;font-size:16px;font-weight:700}
+.opt p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.sw{flex:none;position:relative;width:52px;height:32px;margin:2px 0 0;border-radius:999px;background:var(--off);-webkit-appearance:none;appearance:none;cursor:pointer;transition:background-color .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw:checked{background:var(--save)}
+.sw:checked::after{transform:translateX(20px)}
+.sw:focus-visible{outline:2px solid var(--save);outline-offset:3px}
+.sec{padding-top:18px}
+.sec h3{margin:0;font-size:14px;font-weight:700;color:var(--muted)}
+.sec p{margin:4px 0 0;font-size:15px;white-space:pre-line}
+.danger{width:100%;height:50px;margin-top:22px;border:0;border-radius:12px;background:var(--field);font-size:15px;font-weight:700;color:var(--minus)}
+.danger:disabled{opacity:.45;cursor:default}
+.confirm{margin-top:22px;padding:16px;border-radius:14px;background:var(--warn)}
+.confirm p{margin:0 0 12px;font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two button{height:48px;border-radius:12px;font-size:15px;font-weight:700}
+.keep{border:1px solid var(--rule);background:var(--card)}
+.kill{border:0;background:var(--spend);color:#fff}
+.when{margin:2px 0 16px;font-size:14px;color:var(--muted)}
+.edit{--acc:var(--save);display:grid;gap:14px}
+.edit .fields{grid-template-columns:minmax(0,1fr)}
+.del{height:48px;border:0;border-radius:12px;background:transparent;font-size:15px;font-weight:700;color:var(--minus)}
+
+@media (max-width:340px){.fields{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:700px){.cover{padding-top:calc(env(safe-area-inset-top) + 20px)}.book{margin-top:40px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="mini" id="mini" aria-hidden="true"><div class="wrap"><span class="mp">つもり貯金</span><span class="mt n"><span class="sg" id="miniS"></span><span id="miniN">–</span><i>円</i></span></div></div>
+
+<header class="cover">
+  <div class="wrap">
+    <div class="top">
+      <h1 class="plate">つもり貯金</h1>
+      <button class="icon" id="openSet" type="button" aria-label="設定">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+    <p class="lbl">いまの合計</p>
+    <div class="tw" id="tw"><p class="total n" id="total"><span class="sg" id="sg"></span><span id="num">–</span><span class="yen">円</span><span class="pop n" id="pop" aria-hidden="true"></span></p></div>
+    <div class="stats" id="stats"></div>
+    <div class="month" id="month" hidden>
+      <span class="ml" id="mLbl"></span>
+      <span class="mamt n" id="mAmt"><span id="mNum">0</span><i>円</i></span>
+      <span class="badge none" id="mBadge">称号なし</span>
+      <span class="bar" aria-hidden="true"><span id="mBar"></span></span>
+      <span class="mfoot" id="mHint"></span>
+    </div>
+    <p class="sync" id="sync" hidden></p>
+  </div>
+</header>
+
+<main class="wrap main">
+  <form class="slip" id="slip" novalidate autocomplete="off">
+    <div class="seg" id="seg" role="radiogroup" aria-label="記録の種類" hidden>
+      <button type="button" role="radio" data-k="save" aria-checked="true">+ 買わなかった</button>
+      <button type="button" role="radio" data-k="spend" aria-checked="false">− 買っちゃった</button>
+    </div>
+    <div class="fields">
+      <div class="f">
+        <label for="name" id="nameLbl">何を買わなかった？</label>
+        <input class="in" id="name" type="text" maxlength="40" enterkeyhint="next" placeholder="例：カフェラテ">
+      </div>
+      <div class="f">
+        <label for="amount">いくら？</label>
+        <div class="amt"><input class="in n" id="amount" type="text" inputmode="numeric" enterkeyhint="done" placeholder="0"><i>円</i></div>
+      </div>
+    </div>
+    <p class="err" id="err" role="alert" hidden></p>
+    <div class="chips" id="chips" hidden></div>
+    <button class="go" id="go" type="submit">貯金する</button>
+  </form>
+
+  <section class="book" aria-label="記録">
+    <div class="bh">
+      <div class="tabs" id="tabs" role="tablist" aria-label="表示の切り替え">
+        <button type="button" role="tab" id="tabLog" aria-selected="true" aria-controls="panelLog">記録</button>
+        <button type="button" role="tab" id="tabMon" aria-selected="false" aria-controls="panelMon" tabindex="-1">月ごと</button>
+      </div>
+      <span id="count"></span>
+    </div>
+    <div id="panelLog" role="tabpanel" aria-labelledby="tabLog">
+    <p class="loading" id="loading">記録を読み込んでいます…</p>
+    <div class="note" id="empty" hidden>
+      <p class="nt">まだ記録がありません</p>
+      <p class="nd"><span class="ph">買うのをやめたものを入れると、</span><span class="ph">ここに並んでいきます。</span></p>
+      <p class="ex">記録の例</p>
+      <div class="rows ghost" aria-hidden="true">
+        <div class="row"><span class="d">今日</span><span class="nm">コンビニのスイーツ</span><span class="am p n">+280<i>円</i></span></div>
+        <div class="row"><span class="d"></span><span class="nm">カフェラテ</span><span class="am p n">+520<i>円</i></span></div>
+        <div class="row"><span class="d">昨日</span><span class="nm">新作のスニーカー</span><span class="am p n">+12,800<i>円</i></span></div>
+      </div>
+    </div>
+    <ol class="rows" id="rows"></ol>
+    <button class="more" id="more" type="button" hidden>さらに表示</button>
+    </div>
+    <div id="panelMon" role="tabpanel" aria-labelledby="tabMon" hidden>
+      <div class="note" id="mEmpty" hidden><p class="nd"><span class="ph">記録すると、</span><span class="ph">月ごとの合計と称号がここに並びます。</span></p></div>
+      <ol class="rows paper" id="mrows"></ol>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" type="button" hidden></button></div>
+<p class="vh" id="live" aria-live="polite"></p>
+
+<dialog class="sheet" id="setSheet" aria-labelledby="setH">
+  <div class="si">
+    <div class="grab"></div>
+    <div class="sh"><h2 id="setH">設定</h2><button class="x" type="button" data-close>閉じる</button></div>
+    <div class="opt">
+      <div>
+        <h3><label for="spendSw">「買っちゃった」も記録する</label></h3>
+        <p><span class="ph">つい買ってしまったものを入れると、</span><span class="ph">その金額が合計から引かれます。</span></p>
+        <p id="spendNote" hidden><span class="ph">オフにしても、</span><span class="ph">これまでの「買っちゃった」の記録は</span><span class="ph">合計に入ったままです。</span></p>
+      </div>
+      <input class="sw" id="spendSw" type="checkbox" role="switch">
+    </div>
+    <div class="sec">
+      <h3>保存について</h3>
+      <p id="store"></p>
+    </div>
+    <button class="danger" id="wipe" type="button">すべての記録を消す</button>
+    <div class="confirm" id="confirm" hidden>
+      <p id="confirmMsg"></p>
+      <div class="two"><button class="keep" id="keep" type="button">やめる</button><button class="kill" id="kill" type="button">消す</button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="editSheet" aria-labelledby="editH">
+  <div class="si">
+    <div class="grab"></div>
+    <div class="sh"><h2 id="editH">記録を編集</h2><button class="x" type="button" data-close>閉じる</button></div>
+    <p class="when" id="eWhen"></p>
+    <form class="edit" id="editForm" novalidate autocomplete="off">
+      <div class="seg" id="eSeg" role="radiogroup" aria-label="記録の種類">
+        <button type="button" role="radio" data-k="save" aria-checked="true">+ 買わなかった</button>
+        <button type="button" role="radio" data-k="spend" aria-checked="false">− 買っちゃった</button>
+      </div>
+      <div class="fields">
+        <div class="f"><label for="eName" id="eNameLbl">何を買わなかった？</label><input class="in" id="eName" type="text" maxlength="40" enterkeyhint="next"></div>
+        <div class="f"><label for="eAmt">いくら？</label><div class="amt"><input class="in n" id="eAmt" type="text" inputmode="numeric" enterkeyhint="done"><i>円</i></div></div>
+      </div>
+      <p class="err" id="eErr" role="alert" hidden></p>
+      <button class="go" type="submit">変更を保存</button>
+      <button class="del" id="eDel" type="button">この記録を削除</button>
+    </form>
+  </div>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const fmt = new Intl.NumberFormat('ja-JP');
+const KEY = 'tsumori-chokin:v1';
+const MAX = 99999999;
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const okId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const STORE = {
+  connecting: '保存先を確認しています…',
+  cloud: '記録はあなたのClaudeアカウントに保存されます。\nスマホでもパソコンでも、同じ記録が見られます。',
+  local: '記録はこの端末のブラウザの中に保存されます。\nホーム画面に追加して使うのがおすすめです。',
+  memory: 'この画面では記録を保存できません。閉じると記録が消えてしまいます。'
+};
+/* monthly titles, by that month's net tsumori savings (lowest first) */
+const TITLES = [
+  {min: 1, name: 'つもり見習い'},
+  {min: 1000, name: '節約ルーキー'},
+  {min: 3000, name: 'がまん上手'},
+  {min: 5000, name: '倹約家'},
+  {min: 10000, name: '節約の達人'},
+  {min: 30000, name: 'つもり長者'},
+  {min: 50000, name: 'つもり大富豪'},
+  {min: 100000, name: '伝説のがまん王'}
+];
+const OOPS = 'うっかりさん', GOLD_FROM = 4;
+
+let S = {entries: {}, tombs: {}, allowSpend: false, setDirty: false};
+let mode = 'connecting', storeOK = true, loaded = false, stale = false;
+let col = null, unsub = null, flushing = false, again = false, retryT = 0;
+let kind = 'save', shown = 80, editId = null, editKind = 'save', view = 'log';
+let shownTotal = null, raf = 0, hlId = null, hlAt = 0, chipList = [], toastT = 0, toastFn = null;
+
+/* ---------- data ---------- */
+function clean(v) {
+  if (!v || typeof v !== 'object') return null;
+  const name = String(v.name == null ? '' : v.name).trim().slice(0, 60);
+  const amount = Math.round(Number(v.amount));
+  const at = Number(v.at);
+  if (!name || !(amount >= 1 && amount <= MAX) || !Number.isFinite(at)) return null;
+  return {name, amount, kind: v.kind === 'spend' ? 'spend' : 'save', at};
+}
+function canStore() {
+  try { localStorage.setItem(KEY + ':probe', '1'); localStorage.removeItem(KEY + ':probe'); return true; } catch (e) { return false; }
+}
+function load() {
+  try {
+    const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!o || typeof o !== 'object') return;
+    for (const [id, v] of Object.entries(o.entries || {})) {
+      const e = clean(v);
+      if (e && okId(id)) { if (v.dirty === true) e.dirty = true; S.entries[id] = e; }
+    }
+    for (const [id, t] of Object.entries(o.tombs || {})) if (okId(id)) S.tombs[id] = Number(t) || 1;
+    S.allowSpend = o.allowSpend === true;
+    S.setDirty = o.setDirty === true;
+    loaded = true;
+  } catch (e) { /* nothing saved here yet */ }
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storeOK = false; }
+}
+function list() {
+  return Object.keys(S.entries).filter(id => !S.tombs[id])
+    .map(id => Object.assign({id}, S.entries[id]))
+    .sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1));
+}
+function sums(L) {
+  const s = {p: 0, m: 0, np: 0, nm: 0};
+  for (const e of L) { if (e.kind === 'spend') { s.m += e.amount; s.nm++; } else { s.p += e.amount; s.np++; } }
+  s.t = s.p - s.m;
+  return s;
+}
+function monthKey(t) { const d = new Date(t); return d.getFullYear() * 100 + d.getMonth(); }
+function nowKey() { return monthKey(Date.now()); }
+function monthsOf(L) {
+  const map = new Map();
+  for (const e of L) {
+    const k = monthKey(e.at);
+    let g = map.get(k);
+    if (!g) { g = {k, y: Math.floor(k / 100), m: k % 100, net: 0, n: 0}; map.set(k, g); }
+    g.net += e.kind === 'spend' ? 0 - e.amount : e.amount;
+    g.n++;
+  }
+  return Array.from(map.values()).sort((a, b) => b.k - a.k);
+}
+/* index into TITLES, or -1 for a month that ended at 0円 or below */
+function tierOf(net) {
+  let t = -1;
+  for (let i = 0; i < TITLES.length; i++) if (net >= TITLES[i].min) t = i;
+  return t;
+}
+function tierNow() {
+  const g = monthsOf(list()).find(m => m.k === nowKey());
+  return g ? tierOf(g.net) : null;
+}
+function badge(t, el) {
+  el = el || document.createElement('span');
+  const st = el.classList.contains('stamp');
+  el.className = 'badge' + (t === null ? ' none' : t < 0 ? ' oops' : t >= GOLD_FROM ? ' top' : '') + (st ? ' stamp' : '');
+  el.textContent = t === null ? '称号なし' : t < 0 ? OOPS : TITLES[t].name;
+  return el;
+}
+function signed(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + fmt.format(Math.abs(v)); }
+function newId() { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function removeIds(ids) {
+  const copies = [];
+  for (const id of ids) {
+    const e = S.entries[id];
+    if (!e || S.tombs[id]) continue;
+    copies.push([id, Object.assign({}, e)]);
+    S.tombs[id] = Date.now() + Math.random();
+  }
+  return copies;
+}
+function restore(copies) {
+  for (const [id, e] of copies) { delete S.tombs[id]; S.entries[id] = Object.assign({}, e, {dirty: true}); }
+  commit({anim: true});
+  toast('元に戻しました');
+}
+function commit(opts) { persist(); flush(); render(opts); }
+
+/* ---------- sync: your own private space in the artifact's store ---------- */
+async function connect() {
+  let c = window.claude;
+  for (let i = 0; i < 20 && !(c && typeof c.use === 'function'); i++) { await sleep(100); c = window.claude; }
+  if (!(c && typeof c.use === 'function')) return goLocal();
+  let db = null, uid = null;
+  try {
+    const got = await Promise.all([c.use('db'), c.use('user')]);
+    db = got[0];
+    uid = got[1] ? await got[1].id() : null;
+  } catch (e) { db = null; }
+  if (!db || !uid) return goLocal();
+  try { col = db.collection('data/users/' + uid); } catch (e) { col = null; return goLocal(); }
+  mode = 'cloud';
+  const timer = setTimeout(() => { stale = true; render(); }, 10000);
+  flush();
+  unsub = col.onSnapshot(snap => {
+    if (!snap.metadata.fromCache) { clearTimeout(timer); stale = false; }
+    applySnap(snap);
+  }, () => { clearTimeout(timer); stale = false; degrade(); });
+  render();
+}
+function goLocal() { mode = storeOK ? 'local' : 'memory'; loaded = true; render(); }
+function degrade() {
+  if (unsub) { try { unsub(); } catch (e) {} }
+  unsub = null; col = null;
+  goLocal();
+}
+function applySnap(snap) {
+  const next = {};
+  for (const d of snap.docs) {
+    if (!d.exists) continue;
+    const v = d.data();
+    if (d.id === 'settings') { if (!S.setDirty && v) S.allowSpend = v.allowSpend === true; continue; }
+    if (!okId(d.id)) continue;
+    const e = clean(v);
+    if (e) next[d.id] = e;
+  }
+  for (const id of Object.keys(S.entries)) if (S.entries[id].dirty) next[id] = S.entries[id];
+  S.entries = next;
+  loaded = true;
+  persist();
+  render();
+}
+async function flush() {
+  if (!col) return;
+  if (flushing) { again = true; return; }
+  flushing = true;
+  try {
+    do {
+      again = false;
+      for (const id of Object.keys(S.tombs)) {
+        const t = S.tombs[id];
+        await col.doc(id).delete();
+        if (S.tombs[id] === t) { delete S.tombs[id]; delete S.entries[id]; persist(); }
+      }
+      for (const id of Object.keys(S.entries)) {
+        const e = S.entries[id];
+        if (!e || !e.dirty || S.tombs[id]) continue;
+        await col.doc(id).set({name: e.name, amount: e.amount, kind: e.kind, at: e.at});
+        if (S.entries[id] === e) { const c = Object.assign({}, e); delete c.dirty; S.entries[id] = c; persist(); }
+      }
+      if (S.setDirty) {
+        const v = S.allowSpend;
+        await col.doc('settings').set({allowSpend: v});
+        if (S.allowSpend === v) { S.setDirty = false; persist(); }
+      }
+    } while (again && col);
+  } catch (err) {
+    const code = err && err.code;
+    if (code === 'quota_exceeded') toast('保存できる数の上限です。古い記録を消すと保存できます。');
+    else if (!code || code === 'unavailable' || code === 'resource_exhausted') { clearTimeout(retryT); retryT = setTimeout(flush, 5000); }
+    else degrade();
+  } finally { flushing = false; }
+}
+
+/* ---------- render ---------- */
+function paintTotal(v) {
+  const r = Math.round(v), sign = r > 0 ? '+' : r < 0 ? '−' : '', num = fmt.format(Math.abs(r));
+  $('sg').textContent = sign; $('num').textContent = num;
+  $('miniS').textContent = sign; $('miniN').textContent = num;
+  $('total').classList.toggle('neg', r < 0);
+  $('mini').classList.toggle('neg', r < 0);
+}
+function fit() {
+  const el = $('total');
+  el.style.fontSize = '';
+  const room = $('tw').clientWidth, w = el.offsetWidth;
+  if (room > 0 && w > room) el.style.fontSize = Math.floor(parseFloat(getComputedStyle(el).fontSize) * room / w * 0.98) + 'px';
+}
+function renderTotal(t, opt) {
+  cancelAnimationFrame(raf);
+  if (!loaded) {
+    $('sg').textContent = ''; $('num').textContent = '–'; $('miniS').textContent = ''; $('miniN').textContent = '–';
+    fit(); return;
+  }
+  const from = shownTotal == null ? t : shownTotal;
+  shownTotal = t;
+  paintTotal(Math.abs(from) > Math.abs(t) ? from : t);
+  fit();
+  if (opt && opt.delta) pop(opt.delta);
+  if (!opt || !opt.anim || from === t || motion.matches) { paintTotal(t); return; }
+  const t0 = performance.now(), dur = 750;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur);
+    paintTotal(from + (t - from) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+function pop(d) {
+  const p = $('pop');
+  p.textContent = (d > 0 ? '+' : '−') + fmt.format(Math.abs(d));
+  p.classList.toggle('m', d < 0);
+  p.classList.remove('run'); void p.offsetWidth; p.classList.add('run');
+}
+function renderStats(s, n) {
+  const el = $('stats');
+  if (!loaded) { el.replaceChildren(); return; }
+  if (s.nm > 0 || S.allowSpend) {
+    el.innerHTML = '<div><span>買わなかった</span><b class="n">' + (s.p ? '+' + fmt.format(s.p) : '0') + '<i>円</i></b></div>' +
+      '<div><span>買っちゃった</span><b class="n m">' + (s.m ? '−' + fmt.format(s.m) : '0') + '<i>円</i></b></div>';
+  } else if (n) {
+    el.innerHTML = '<p>これまでに<b class="n inl">' + s.np + '</b>回、買わずにすみました</p>';
+  } else {
+    el.innerHTML = '<p>記録すると、ここに貯まっていきます</p>';
+  }
+}
+function renderForm() {
+  if (!S.allowSpend && kind === 'spend') kind = 'save';
+  const sp = kind === 'spend';
+  $('seg').hidden = !S.allowSpend;
+  for (const b of $('seg').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.k === kind));
+  $('slip').classList.toggle('spend', sp);
+  $('nameLbl').textContent = sp ? '何を買っちゃった？' : '何を買わなかった？';
+  $('name').placeholder = sp ? '例：お菓子' : '例：カフェラテ';
+  goLabel();
+}
+function goLabel() {
+  const a = numOf($('amount')), sp = kind === 'spend', go = $('go');
+  if (!a) { go.textContent = sp ? '記録する' : '貯金する'; return; }
+  const n = document.createElement('span');
+  n.className = 'n';
+  n.textContent = (sp ? '−' : '+') + fmt.format(a);
+  go.replaceChildren(n, '円を' + (sp ? '記録する' : '貯金する'));
+}
+function renderChips(L) {
+  const seen = new Set();
+  chipList = [];
+  for (const e of L) {
+    if (e.kind !== kind) continue;
+    const k = e.name + '\n' + e.amount;
+    if (seen.has(k)) continue;
+    seen.add(k); chipList.push(e);
+    if (chipList.length >= 8) break;
+  }
+  const box = $('chips');
+  box.hidden = !chipList.length;
+  box.replaceChildren(...chipList.map((e, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.dataset.i = i;
+    b.setAttribute('aria-label', e.name + '、' + fmt.format(e.amount) + '円を入力');
+    const a = document.createElement('span'); a.textContent = e.name;
+    const c = document.createElement('span'); c.className = 'n'; c.textContent = fmt.format(e.amount) + '円';
+    b.append(a, c);
+    return b;
+  }));
+}
+function dayNum(t) { const d = new Date(t); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); }
+function dateParts(t) {
+  const d = new Date(t), now = new Date();
+  const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const k = dayNum(t);
+  if (k === dayNum(now.getTime())) return ['今日', ''];
+  if (k === dayNum(y.getTime())) return ['昨日', ''];
+  return [(d.getMonth() + 1) + '/' + d.getDate(), d.getFullYear() !== now.getFullYear() ? String(d.getFullYear()) : ''];
+}
+function renderRows(L) {
+  $('loading').hidden = loaded;
+  $('loading').textContent = stale ? '記録をまだ読み込めていません。電波のよい場所で開き直してください。' : '記録を読み込んでいます…';
+  $('empty').hidden = !loaded || L.length > 0;
+  const frag = document.createDocumentFragment();
+  let prev = -1;
+  if (loaded) for (const e of L.slice(0, shown)) {
+    const k = dayNum(e.at), [main, sub] = dateParts(e.at);
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'row'; b.dataset.id = e.id;
+    const d = document.createElement('span');
+    d.className = 'd';
+    if (k !== prev) {
+      d.textContent = main;
+      if (/\d/.test(main)) d.classList.add('n');
+      if (sub) { const s = document.createElement('small'); s.className = 'n'; s.textContent = sub; d.append(s); }
+    } else {
+      const s = document.createElement('span'); s.className = 'vh'; s.textContent = main; d.append(s);
+    }
+    prev = k;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name;
+    const am = document.createElement('span');
+    am.className = 'am n ' + (e.kind === 'spend' ? 'm' : 'p');
+    am.textContent = (e.kind === 'spend' ? '−' : '+') + fmt.format(e.amount);
+    const y = document.createElement('i'); y.textContent = '円'; am.append(y);
+    b.append(d, nm, am);
+    const age = performance.now() - hlAt;
+    if (e.id === hlId && age < 2000) { li.className = 'new'; b.style.animationDelay = (0 - age) + 'ms'; }
+    li.append(b);
+    frag.append(li);
+  }
+  $('rows').replaceChildren(frag);
+  $('more').hidden = !loaded || L.length <= shown;
+}
+function renderSettings(s, n) {
+  $('spendSw').checked = S.allowSpend;
+  $('spendNote').hidden = !s.nm;
+  $('store').textContent = STORE[mode];
+  $('wipe').disabled = !n;
+  $('confirmMsg').textContent = n + '件の記録をすべて消します。';
+}
+function renderSync() {
+  let msg = '';
+  if (mode === 'memory') msg = 'この画面では記録を保存できません。閉じると消えてしまいます。';
+  else if (mode === 'cloud' && stale && loaded) msg = '通信を待っています。表示が最新でないかもしれません。';
+  $('sync').textContent = msg;
+  $('sync').hidden = !msg;
+}
+function renderMonth(Ms) {
+  $('month').hidden = !loaded;
+  if (!loaded) return;
+  const k = nowKey(), cur = Ms.find(g => g.k === k);
+  const net = cur ? cur.net : 0, t = cur ? tierOf(net) : null;
+  $('mLbl').textContent = (k % 100 + 1) + '月のつもり貯金';
+  $('mNum').textContent = signed(net);
+  $('mAmt').classList.toggle('neg', net < 0);
+  badge(t, $('mBadge'));
+  /* the ladder stays secret: say how far the next title is, never its name */
+  let pct = 0, hint;
+  if (t === null) hint = '記録すると称号がもらえます';
+  else if (t >= TITLES.length - 1) { pct = 100; hint = 'いちばん上の称号です'; }
+  else {
+    const next = TITLES[t + 1];
+    if (t >= 0) pct = Math.max(0, Math.min(100, (net - TITLES[t].min) / (next.min - TITLES[t].min) * 100));
+    hint = '次の称号まで、あと' + fmt.format(next.min - net) + '円';
+  }
+  $('mBar').style.width = pct.toFixed(1) + '%';
+  $('mHint').textContent = hint;
+}
+function renderMonths(Ms) {
+  const k = nowKey(), yNow = Math.floor(k / 100), frag = document.createDocumentFragment();
+  if (loaded) for (const g of Ms) {
+    const li = document.createElement('li'), r = document.createElement('div');
+    r.className = 'row mrow';
+    const d = document.createElement('span');
+    d.className = 'd n';
+    d.textContent = (g.m + 1) + '月';
+    const sub = g.k === k ? '今月' : g.y !== yNow ? String(g.y) : '';
+    if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s); }
+    const mid = document.createElement('span'), c = document.createElement('span');
+    mid.className = 'mid';
+    c.className = 'cnt';
+    c.textContent = g.n + '件';
+    mid.append(badge(tierOf(g.net)), c);
+    const am = document.createElement('span'), y = document.createElement('i');
+    am.className = 'am n' + (g.net > 0 ? ' p' : g.net < 0 ? ' m' : '');
+    am.textContent = signed(g.net);
+    y.textContent = '円';
+    am.append(y);
+    r.append(d, mid, am);
+    li.append(r);
+    frag.append(li);
+  }
+  $('mrows').replaceChildren(frag);
+  $('mEmpty').hidden = !loaded || Ms.length > 0;
+}
+function paintTabs() {
+  const log = view === 'log';
+  $('tabLog').setAttribute('aria-selected', String(log));
+  $('tabMon').setAttribute('aria-selected', String(!log));
+  $('tabLog').tabIndex = log ? 0 : -1;
+  $('tabMon').tabIndex = log ? -1 : 0;
+  $('panelLog').hidden = !log;
+  $('panelMon').hidden = log;
+}
+function render(opts) {
+  const L = list(), s = sums(L), Ms = monthsOf(L);
+  renderTotal(s.t, opts);
+  renderStats(s, L.length);
+  renderMonth(Ms);
+  renderForm();
+  renderChips(L);
+  renderRows(L);
+  renderMonths(Ms);
+  renderSettings(s, L.length);
+  renderSync();
+  $('count').textContent = !loaded ? '' : view === 'log' ? (L.length ? L.length + '件' : '') : (Ms.length ? Ms.length + 'か月' : '');
+}
+
+/* ---------- helpers ---------- */
+function toHalf(s) { return String(s || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)); }
+function digits(s) { return toHalf(s).replace(/\D/g, ''); }
+function numOf(el) { return Number(digits(el.value)) || 0; }
+function money(el, after) {
+  const run = () => {
+    const raw = el.value, caret = el.selectionStart == null ? raw.length : el.selectionStart;
+    const before = digits(raw.slice(0, caret)).length;
+    const d = digits(raw).replace(/^0+/, '').slice(0, 8);
+    const out = d ? fmt.format(Number(d)) : '';
+    if (out !== raw) {
+      el.value = out;
+      let pos = 0, seen = 0;
+      while (pos < out.length && seen < before) { if (out[pos] >= '0' && out[pos] <= '9') seen++; pos++; }
+      try { el.setSelectionRange(pos, pos); } catch (e) {}
+    }
+    after();
+  };
+  el.addEventListener('input', e => { if (!e.isComposing) run(); });
+  el.addEventListener('compositionend', run);
+}
+function nextOnEnter(a, b) {
+  a.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); b.focus(); }
+  });
+}
+function bad(el, errEl, msg) {
+  el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad');
+  errEl.textContent = msg; errEl.hidden = false;
+  el.focus();
+}
+function clearErr() {
+  for (const id of ['name', 'amount', 'eName', 'eAmt']) $(id).classList.remove('bad');
+  $('err').hidden = true; $('eErr').hidden = true;
+}
+function short(s) { return s.length > 12 ? s.slice(0, 12) + '…' : s; }
+function say(msg) { $('live').textContent = msg; }
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p || 10); } catch (e) {} }
+function rankUp(t, first) {
+  const b = $('mBadge');
+  b.classList.remove('stamp'); void b.offsetWidth; b.classList.add('stamp');
+  toast((first ? '称号ゲット！' : '称号アップ！') + '今月は「' + TITLES[t].name + '」です');
+  buzz([12, 60, 24]);
+}
+function toast(msg, act, fn) {
+  $('toastMsg').textContent = msg;
+  $('toastAct').hidden = !act;
+  $('toastAct').textContent = act || '';
+  toastFn = fn || null;
+  $('toast').classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(hideToast, act ? 6000 : 2600);
+}
+function hideToast() { $('toast').classList.remove('on'); toastFn = null; }
+function openSheet(d) {
+  document.body.classList.add('lock');
+  d.classList.remove('closing');
+  if (typeof d.showModal === 'function') { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+}
+function closeSheet(d) {
+  if (!d.open || d.classList.contains('closing')) return;
+  const done = () => {
+    d.classList.remove('closing');
+    if (typeof d.close === 'function') d.close(); else d.removeAttribute('open');
+    if (!document.querySelector('dialog.sheet[open]')) document.body.classList.remove('lock');
+  };
+  if (motion.matches) { done(); return; }
+  d.classList.add('closing');
+  setTimeout(done, 190);
+}
+function segKeys(seg, get, set) {
+  seg.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    set(get() === 'save' ? 'spend' : 'save');
+    const on = seg.querySelector('[aria-checked="true"]');
+    if (on) on.focus();
+  });
+}
+
+/* ---------- add ---------- */
+$('slip').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('name').value.trim(), a = numOf($('amount')), sp = kind === 'spend';
+  if (!name) { bad($('name'), $('err'), sp ? '何を買ったかを入れてください' : '何を買わなかったかを入れてください'); return; }
+  if (!a) { bad($('amount'), $('err'), '金額を入れてください'); return; }
+  const before = tierNow(), id = newId();
+  S.entries[id] = {name: name.slice(0, 60), amount: a, kind, at: Date.now(), dirty: true};
+  loaded = true;
+  hlId = id; hlAt = performance.now();
+  $('name').value = ''; $('amount').value = '';
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  commit({anim: true, delta: sp ? 0 - a : a});
+  const after = tierNow();
+  if (after !== null && after >= 0 && (before === null || after > before)) rankUp(after, before === null || before < 0);
+  else buzz();
+  say((sp ? '−' : '+') + fmt.format(a) + '円を' + (sp ? '記録' : '貯金') + 'しました。いまの合計は' + fmt.format(sums(list()).t) + '円です。');
+  setTimeout(() => {
+    if ($('tw').getBoundingClientRect().top < 0) window.scrollTo({top: 0, behavior: motion.matches ? 'auto' : 'smooth'});
+  }, 80);
+});
+$('name').addEventListener('input', clearErr);
+money($('amount'), () => { clearErr(); goLabel(); });
+nextOnEnter($('name'), $('amount'));
+$('seg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]');
+  if (!b || b.dataset.k === kind) return;
+  kind = b.dataset.k; clearErr(); render();
+});
+segKeys($('seg'), () => kind, v => { kind = v; render(); });
+$('chips').addEventListener('click', ev => {
+  const b = ev.target.closest('.chip');
+  const e = b && chipList[Number(b.dataset.i)];
+  if (!e) return;
+  $('name').value = e.name;
+  $('amount').value = fmt.format(e.amount);
+  clearErr(); goLabel();
+});
+$('more').addEventListener('click', () => { shown += 80; render(); });
+
+/* ---------- edit / delete ---------- */
+function paintEdit() {
+  for (const b of $('eSeg').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.k === editKind));
+  $('editForm').classList.toggle('spend', editKind === 'spend');
+  $('eNameLbl').textContent = editKind === 'spend' ? '何を買っちゃった？' : '何を買わなかった？';
+}
+function openEdit(id) {
+  const e = S.entries[id];
+  if (!e || S.tombs[id]) return;
+  editId = id; editKind = e.kind;
+  $('eName').value = e.name;
+  $('eAmt').value = fmt.format(e.amount);
+  const d = new Date(e.at);
+  $('eWhen').textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '） ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + ' に記録';
+  $('eSeg').hidden = !(S.allowSpend || e.kind === 'spend');
+  clearErr(); paintEdit();
+  openSheet($('editSheet'));
+}
+$('rows').addEventListener('click', e => {
+  const b = e.target.closest('.row');
+  if (b && b.dataset.id) openEdit(b.dataset.id);
+});
+$('eSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]');
+  if (b) { editKind = b.dataset.k; paintEdit(); }
+});
+segKeys($('eSeg'), () => editKind, v => { editKind = v; paintEdit(); });
+money($('eAmt'), clearErr);
+$('eName').addEventListener('input', clearErr);
+nextOnEnter($('eName'), $('eAmt'));
+$('editForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const e = S.entries[editId];
+  if (!e) { closeSheet($('editSheet')); return; }
+  const name = $('eName').value.trim(), a = numOf($('eAmt'));
+  if (!name) { bad($('eName'), $('eErr'), editKind === 'spend' ? '何を買ったかを入れてください' : '何を買わなかったかを入れてください'); return; }
+  if (!a) { bad($('eAmt'), $('eErr'), '金額を入れてください'); return; }
+  closeSheet($('editSheet'));
+  if (name === e.name && a === e.amount && editKind === e.kind) return;
+  S.entries[editId] = {name: name.slice(0, 60), amount: a, kind: editKind, at: e.at, dirty: true};
+  commit({anim: true});
+  toast('変更を保存しました');
+});
+$('eDel').addEventListener('click', () => {
+  const e = S.entries[editId];
+  closeSheet($('editSheet'));
+  if (!e) return;
+  const copies = removeIds([editId]);
+  commit({anim: true});
+  toast('「' + short(e.name) + '」を削除しました', '元に戻す', () => restore(copies));
+});
+
+/* ---------- settings ---------- */
+function hideConfirm() { $('confirm').hidden = true; $('wipe').hidden = false; }
+$('openSet').addEventListener('click', () => { hideConfirm(); render(); openSheet($('setSheet')); });
+$('spendSw').addEventListener('change', e => {
+  S.allowSpend = e.target.checked; S.setDirty = true;
+  if (!S.allowSpend) kind = 'save';
+  commit();
+});
+$('wipe').addEventListener('click', () => { $('wipe').hidden = true; $('confirm').hidden = false; $('keep').focus(); });
+$('keep').addEventListener('click', () => { hideConfirm(); $('wipe').focus(); });
+$('kill').addEventListener('click', () => {
+  const copies = removeIds(list().map(e => e.id));
+  hideConfirm();
+  closeSheet($('setSheet'));
+  commit({anim: true});
+  toast('すべての記録を消しました', '元に戻す', () => restore(copies));
+});
+for (const d of document.querySelectorAll('dialog.sheet')) {
+  d.addEventListener('click', e => { if (e.target === d) closeSheet(d); });
+  d.addEventListener('cancel', e => { e.preventDefault(); closeSheet(d); });
+  for (const b of d.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeSheet(d));
+}
+$('toastAct').addEventListener('click', () => { const f = toastFn; hideToast(); if (f) f(); });
+
+/* ---------- months & titles ---------- */
+function setView(v) {
+  view = v;
+  try { localStorage.setItem(KEY + ':view', v); } catch (e) {}
+  paintTabs();
+  render();
+}
+$('tabLog').addEventListener('click', () => setView('log'));
+$('tabMon').addEventListener('click', () => setView('mon'));
+$('tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  setView(view === 'log' ? 'mon' : 'log');
+  $(view === 'log' ? 'tabLog' : 'tabMon').focus();
+});
+$('mBadge').addEventListener('animationend', () => $('mBadge').classList.remove('stamp'));
+
+/* ---------- boot ---------- */
+const sizeWatch = new ResizeObserver(() => fit());
+sizeWatch.observe($('tw'));
+const miniWatch = new IntersectionObserver(en => { $('mini').classList.toggle('on', !en[0].isIntersecting); }, {rootMargin: '-40px 0px 0px 0px'});
+miniWatch.observe($('tw'));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+storeOK = canStore();
+load();
+try { if (localStorage.getItem(KEY + ':view') === 'mon') view = 'mon'; } catch (e) {}
+paintTabs();
+render();
+goLocal(); /* the web version keeps records in this browser */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+}
+</script>
+</body>
+</html>
